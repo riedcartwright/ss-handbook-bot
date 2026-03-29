@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stepping Stones HR Assistant</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: #f4f7f4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    #chat-wrap {
+      width: 100%;
+      max-width: 680px;
+      height: 620px;
+      display: flex;
+      flex-direction: column;
+      background: #ffffff;
+      border-radius: 16px;
+      border: 1px solid #dde8dd;
+      overflow: hidden;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.07);
+    }
+
+    #chat-header {
+      padding: 16px 20px;
+      background: #0F6E56;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    #chat-header .avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 500;
+      color: #ffffff;
+      flex-shrink: 0;
+      letter-spacing: 0.5px;
+    }
+
+    #chat-header .info p {
+      font-size: 15px;
+      font-weight: 500;
+      color: #ffffff;
+    }
+
+    #chat-header .info span {
+      font-size: 12px;
+      color: rgba(255,255,255,0.75);
+    }
+
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      background: #f9fbf9;
+    }
+
+    #messages::-webkit-scrollbar { width: 4px; }
+    #messages::-webkit-scrollbar-thumb { background: #c8d8c8; border-radius: 4px; }
+
+    .msg {
+      max-width: 80%;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .msg.user { align-self: flex-end; align-items: flex-end; }
+    .msg.bot  { align-self: flex-start; align-items: flex-start; }
+
+    .bubble {
+      padding: 11px 15px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .msg.user .bubble {
+      background: #0F6E56;
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg.bot .bubble {
+      background: #ffffff;
+      color: #1a2e1a;
+      border: 1px solid #dde8dd;
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg.bot .bubble.typing {
+      color: #7a9a7a;
+      font-style: italic;
+    }
+
+    #suggestions {
+      padding: 10px 16px;
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      border-top: 1px solid #eef3ee;
+      background: #ffffff;
+    }
+
+    .chip {
+      font-size: 12px;
+      font-family: 'DM Sans', sans-serif;
+      padding: 5px 12px;
+      border-radius: 20px;
+      border: 1px solid #c5d9c5;
+      background: #f4f7f4;
+      color: #3b6b3b;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
+
+    .chip:hover {
+      background: #e1ede1;
+      border-color: #9abe9a;
+    }
+
+    #input-row {
+      display: flex;
+      gap: 8px;
+      padding: 12px 16px;
+      border-top: 1px solid #eef3ee;
+      background: #ffffff;
+    }
+
+    #user-input {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid #c5d9c5;
+      font-size: 14px;
+      font-family: 'DM Sans', sans-serif;
+      background: #f9fbf9;
+      color: #1a2e1a;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    #user-input::placeholder { color: #8aaa8a; }
+    #user-input:focus { border-color: #0F6E56; background: #ffffff; }
+
+    #send-btn {
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: none;
+      background: #0F6E56;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 500;
+      font-family: 'DM Sans', sans-serif;
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+
+    #send-btn:hover { background: #085041; }
+    #send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    #disclaimer {
+      text-align: center;
+      font-size: 11px;
+      color: #8aaa8a;
+      padding: 6px 16px 10px;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+
+<div id="chat-wrap">
+  <div id="chat-header">
+    <div class="avatar">SS</div>
+    <div class="info">
+      <p>Stepping Stones HR Assistant</p>
+      <span>Ask me anything about the employee handbook</span>
+    </div>
+  </div>
+
+  <div id="messages">
+    <div class="msg bot">
+      <div class="bubble">Hi! I'm your Stepping Stones HR Assistant. I can answer questions about benefits, PTO, policies, payroll, and anything else in the employee handbook. What would you like to know?</div>
+    </div>
+  </div>
+
+  <div id="suggestions">
+    <div class="chip" onclick="askChip(this)">How much PTO do I get?</div>
+    <div class="chip" onclick="askChip(this)">What are the holidays?</div>
+    <div class="chip" onclick="askChip(this)">When do benefits start?</div>
+    <div class="chip" onclick="askChip(this)">What's the cell phone policy?</div>
+    <div class="chip" onclick="askChip(this)">How does FMLA work?</div>
+  </div>
+
+  <div id="input-row">
+    <input type="text" id="user-input" placeholder="Ask a question about the handbook..." />
+    <button id="send-btn" onclick="sendMessage()">Send</button>
+  </div>
+
+  <div id="disclaimer">This assistant answers based on the Stepping Stones Employee Handbook. For HR decisions, contact HR directly.</div>
+</div>
+
+<script>
+const HANDBOOK = `
+STEPPING STONES EMPLOYEE HANDBOOK
+
+INTRODUCTION
+Employment with Stepping Stones is employment at will. Employment may be terminated with or without reason and without notice at any time by the employee or Stepping Stones. This Handbook is not a contract.
+
+MISSION
+To provide opportunities for children, teens, and adults with disabilities to increase independence, improve lives, and promote inclusion within the community. Stepping Stones is a United Way partner operating five locations: Stepping Stones on Given Road (Cincinnati), Camp Allyn on Lake Allyn Road (Batavia), UCP Campus on Drex Road (Norwood), Parkcrest Campus on Parkcrest Lane (Western Hills), and Administrative Building on Wooster Road (Terrace Park).
+
+LEADERSHIP
+Chief Executive Officer: Chris Adams. Director of Facilities: Chris Brockman. Director of Development: Kelly Crow. Director of Finance: Melissa Geis.
+
+BENEFITS — ELIGIBILITY
+Health & Dental: Must work 25+ hours/week as Full Time or Regular Part Time. Eligible at the beginning of the month after 60 days of employment. Must be scheduled for 1,300+ hours/year.
+Group Life Insurance: Must work 20+ hours/week as Full Time or Regular Part Time. Eligible after 6 months. Must be scheduled for 1,040+ hours/year.
+Long-Term Disability: Must work 30+ hours/week as Full Time or Regular Part Time. Eligible after 6 months. Must be scheduled for 1,560+ hours/year.
+Supplemental Insurance: All Full Time or Regular Part Time employees. Eligible immediately upon year-round employee status.
+403(b) Retirement: All eligible employees qualify for 2% non-matching program after 1 year with at least 1,000 hours worked. Employees may contribute without corporate matching upon hire.
+
+COBRA
+Employees who terminate or become inactive may continue group health coverage for up to 18 months. Employee pays the full premium. Not available for employees terminated for gross misconduct. Notify HR within 30 days of qualifying events.
+
+FMLA
+Eligible employees get 12 weeks unpaid leave for: birth/adoption of child, care for spouse/child/parent with serious health condition, employee's own serious health condition, qualifying military exigency. 26 weeks for military caregiver leave. Eligibility: worked 1,250 hours in past 12 months, 12 months of employment, location with 50+ employees within 75 miles.
+
+WORK INJURY
+Report immediately to supervisor and HR. See nurse/delegated nurse. 911 for serious injuries. Minor treatment at designated Urgent Care. Complete Workers Comp packet.
+
+SALARY & OVERTIME
+Non-exempt employees get overtime at 1.5x regular rate after 40 hours/week. Overtime requires prior supervisor approval. Hours paid but not worked (holiday, sick, vacation) do not count toward overtime. Exempt employees are not eligible for overtime pay.
+
+PTO — PAID TIME OFF (called Benefit Days)
+Accrual begins after 60 days of employment on the first of each month.
+Full Time (30+ hrs/week): 0-1 years = 1.00 day/month; 1-3 years = 2.00/month; 3.1-5 years = 2.25/month; 5.1-10 years = 2.75/month; 10+ years = 3.00/month.
+Regular Part Time (25+ hrs/week): 0-1 years = 0.75/month; 1-3 years = 1.50/month; 3.1-5 years = 1.75/month; 5.1-10 years = 2.00/month; 10+ years = 2.25/month.
+Days carry over year to year. Maximum accrual = 14 months worth. Must be accrued before use. Request at least 2 weeks in advance. Use in half-day (4hr) or full-day (8hr) increments only. For illness notify supervisor 2 hours before shift. Employees may donate up to 10 days/year to a colleague. Summer blackout: May 1 through end of summer services.
+
+HOLIDAYS
+New Year's Day, Martin Luther King Day, Good Friday, Easter Sunday, Easter Monday, Memorial Day, Independence Day, Labor Day, Thanksgiving Day, Day After Thanksgiving, Christmas Eve, Christmas Day, Day After Christmas, New Year's Eve. Full Time and Regular Part Time employees paid for normally scheduled hours. No holiday pay if holiday falls on non-scheduled day. Employees required to work on holidays get a floating holiday.
+
+INCLEMENT WEATHER
+CEO decides closings. All scheduled staff receive pay for normally scheduled hours if agency closes. Notification by text and WLWT website.
+
+JURY DUTY
+Up to 2 weeks paid (full salary minus court fees). Beyond 2 weeks: unpaid leave or PTO. Must return to work if released early with half a workday remaining. Notify supervisor promptly.
+
+ATTIRE
+DSP and Educational Aide staff must wear Stepping Stones shirts or coats. Shorts allowed in summer if professional and medium length. No gym shorts, leggings, or tight-fitting bottoms. Closed-toe shoes required that allow running. No heels, sandals, or flip-flops.
+
+SOCIAL MEDIA POLICY
+Do not share client identity, medical info, or photos. No friending clients or their families on any platform. Business social media requires Development Director approval. Personal posts must not represent Stepping Stones without approval. Use People First Language. No social media during work hours without authorization.
+
+CELL PHONE POLICY
+Program staff: phones must be kept in pocket or out of sight. No personal calls, texting, social media, photos, videos, gaming during program hours. Request permission from manager for personal use. Business use only: client communication, staff coordination, incident reporting. Never use phone while driving.
+
+WHISTLEBLOWER
+Report illegal or dishonest activity to supervisor or HR. Stepping Stones will not retaliate. Identity protected as much as possible. False reports subject to termination.
+
+EMPLOYMENT RECORDS
+Notify HR of: address, phone, emergency contacts, marital status, dependents, beneficiaries, certifications. Stepping Stones only confirms dates of employment and titles to external inquiries.
+
+HARASSMENT
+Sexual harassment is prohibited. Report to HR or CEO immediately. No retaliation for reporting. Reports investigated promptly.
+
+WORKPLACE VIOLENCE
+No threats, intimidation, or fighting. Report incidents to supervisor, HR, or Executive Team. Stepping Stones will not retaliate against reporters.
+
+WEAPONS
+No firearms or deadly weapons on Stepping Stones property or vehicles, even with a concealed carry license. Exception: firearms may be stored locked in employee's own private vehicle per Ohio law.
+
+TOBACCO
+Employees strongly encouraged not to smoke or use tobacco products during work responsibilities.
+
+DRUGS & ALCOHOL
+No illegal drug use on or off the job. No alcohol use during work hours or on Stepping Stones property. Prescription medications that may impair must be disclosed to management before reporting to work. Drug testing: pre-employment (certain positions), reasonable suspicion, post-accident, random. Positive test or refusal = discipline up to termination. Employee assistance through Humana: 1-866-440-6556.
+
+PROGRESSIVE DISCIPLINE
+Verbal Warning then Written Warning then Suspension/Probation then Termination. Steps do not need to proceed in order. Termination can occur without prior steps.
+
+CRIMINAL CONVICTION
+Report to Stepping Stones within 14 calendar days. Failure to report may result in immediate termination.
+
+DISPUTE RESOLUTION
+Step 1: Written dispute to immediate supervisor within 5 working days. Step 2: Supervisor meets and responds within 5 working days. Step 3: Appeal to Department Supervisor. Step 4: Appeal to CEO, written decision within 2 weeks. Step 5: If dispute is with CEO, appeal to Board of Trustees President.
+
+EQUAL EMPLOYMENT OPPORTUNITY
+No discrimination based on race, color, religion, gender, age (40+), national origin, disability, veteran status, marital status, ancestry, or other protected categories.
+
+PERFORMANCE EVALUATIONS
+Initial evaluation within 60 days of hire or promotion. Periodic evaluations thereafter. Employees encouraged to complete self-evaluation. Both employee and supervisor sign the form.
+
+EMPLOYMENT CLASSIFICATIONS
+Full Time: 30+ hours/week. Regular Part Time: 25-29 hours/week. Hourly Part Time: under 25 hours/week (generally no benefits or PTO). Temporary/Seasonal: limited period, no benefits. Exempt: salaried, not subject to overtime. Non-exempt: hourly, eligible for overtime.
+
+RESIGNATIONS
+Two weeks written notice requested. CEO may approve payout of accrued PTO for employees who give 2 weeks notice. Exit meeting with HR required.
+
+RECRUITMENT
+Background check required before employment. Must be legally eligible to work in the US. Anyone under 18 cannot provide personal care for Medicaid Waiver recipients. Registries checked: Nurse Aid Registry, Abuser Registry, HHS Exclusions Database, Sex Offender Database, SAM Database, Ohio DRC Offender Search.
+
+PAYROLL
+Bi-weekly pay by direct deposit (mandatory). Pay period: Monday through Sunday. New W-4 required for any changes in exemptions, deductions, marital status, address, or name. Paycheck errors: contact HR.
+`;
+
+const messages = [];
+
+function appendMessage(role, text, isTyping = false) {
+  const container = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble' + (isTyping ? ' typing' : '');
+  bubble.textContent = text;
+  div.appendChild(bubble);
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return bubble;
+}
+
+function askChip(el) {
+  document.getElementById('user-input').value = el.textContent;
+  sendMessage();
+}
+
+async function sendMessage() {
+  const input = document.getElementById('user-input');
+  const btn = document.getElementById('send-btn');
+  const text = input.value.trim();
+  if (!text) return;
+
+  input.value = '';
+  btn.disabled = true;
+
+  appendMessage('user', text);
+  messages.push({ role: 'user', content: text });
+
+  const typingBubble = appendMessage('bot', 'Thinking...', true);
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': 'sk-ant-api03-X7RPkQMgt7uKkDG1phIgOHWj-haijjeTsjiQsx2J9IwEPQQOrZXv75HW6SYwF53CrarOPBh7qHwmlvEZzaVtng-cU7rSwAA', 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: `You are a helpful HR assistant for Stepping Stones, a nonprofit serving children, teens, and adults with disabilities. Answer employee questions using only the handbook content provided. Be warm, clear, and concise. Use plain language — avoid jargon. If a question is not covered in the handbook, say so honestly and suggest the employee contact HR directly. Never make up policies or details not in the handbook.
+
+HANDBOOK CONTENT:
+${HANDBOOK}`,
+        messages: messages
+      })
+    });
+
+    const data = await response.json();
+    const reply = data.content?.[0]?.text || "I'm sorry, I couldn't get a response. Please try again or contact HR directly.";
+    typingBubble.classList.remove('typing');
+    typingBubble.textContent = reply;
+    messages.push({ role: 'assistant', content: reply });
+
+  } catch (err) {
+    typingBubble.classList.remove('typing');
+    typingBubble.textContent = "Something went wrong. Please try again or contact HR directly.";
+  }
+
+  btn.disabled = false;
+  document.getElementById('messages').scrollTop = document.getElementById('messages').scrollHeight;
+  input.focus();
+}
+
+document.getElementById('user-input').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+});
+</script>
+
+</body>
+</html>
